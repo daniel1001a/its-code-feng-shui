@@ -22,6 +22,7 @@ legend:
     - 同時最多 3 個並行 subagent，且不得修改同一檔案。
     - 同一 task 失敗 2 次自動升一級；升到 tech-lead 仍失敗 2 次 → 停下問 PO。
     - 單一 task 的 inputs 超過 5 個檔案 = 切太粗，退回重切。
+    - 單一 task 的 deps 依賴上游 task 數 > 3 = 切太粗（整合面過廣的代理指標），需拆分或在 desc 中明確標記為「整合任務」並說明理由。
     - 預設答案是「派給 worker」；tech-lead 自己動手需要理由。
     - tech-lead 只保留五件事：拆解 / 寫 task 規格 / 審核整合 / 決策與 ADR / 對 PO 回報。
     - 每個 Phase 結束一定跑 critic + inspector，不得因「我看過了」而跳過。
@@ -237,6 +238,24 @@ phases:
         forbid: [改程式碼]
         status: todo
 
+      - id: P1-T08
+        desc: >
+          PO 拍板 —— SPEC §14.1（LlmPayload.sha[].id 是否送出可回指識別字）的取捨，
+          並同步修正 SPEC §9E 的 LlmShaRef interface 與相關 DoD。此為 P1→P2 之間的阻塞任務。
+        deps: [P1-G]
+        level: L2
+        agent: tech-lead
+        model: —
+        effort: —
+        inputs: [SPEC.md, DECISIONS.md]
+        outputs: [SPEC.md, DECISIONS.md]
+        dod:
+          - PO 已對 §14.1 的 LlmShaRef.id 去留做出書面決定，新增一則 DECISIONS.md ADR 記錄該決定與理由
+          - SPEC §9E 的 LlmShaRef interface 已同步改寫為與該決定一致（保留欄位則需同時聲明「id 絕不可回指原始碼」的可驗證規則；移除欄位則型別與 SPEC 全文引用處一併刪除，無殘留）
+          - 本任務 status 必須為 done，P2 phase 的任一 task 才可以開工；tech-lead 指派 P2 任務前需先核對本任務狀態
+        forbid: [實作碼, 在 PO 拍板前預先假設答案並先行修改 SPEC]
+        status: todo
+
   # ────────────────────────────────────────────────────────────
   - phase: P2
     name: 引擎（確定性層）
@@ -247,7 +266,7 @@ phases:
 
       - id: P2-T01
         desc: 引擎型別層 — AnalysisInput / MetricResult / ElementScores / ShaFinding / Verdict / LlmPayload
-        deps: [P1-T01, P0-T01]
+        deps: [P1-T01, P0-T01, P1-T08]
         level: L0
         agent: grunt
         model: haiku-4.5
@@ -255,7 +274,7 @@ phases:
         inputs: [SPEC.md]
         outputs: [packages/engine/src/types.ts]
         dod:
-          - 逐字對應 SPEC §E 的 interface，無 any
+          - 逐字對應 P1-T08 拍板後、已同步修正的 SPEC §E interface（LlmShaRef.id 的去留以 P1-T08 的 ADR 決定為準，不得逕自抄照拍板前的舊版文字），無 any
           - LlmPayload 型別上不可能含原始碼欄位
           - tsc --noEmit 過
         forbid: [自行增刪欄位, 寫實作]
@@ -289,8 +308,11 @@ phases:
         inputs: [packages/engine/src/languages/index.ts, packages/engine/src/types.ts, SPEC.md]
         outputs: [packages/engine/src/walk.ts]
         dod:
-          - 單次 walk 產出所有 10 個指標的輸入事實，不重複走樹
-          - 對 500KB 檔案 walk 時間 < 300ms（有 benchmark 測試）
+          - 單次 walk 產出所有 10 個指標所需的原始事實；10 個指標各自必要的事實欄位（逐一列出 10 個指標名稱與其對應欄位）皆各有一條獨立單元測試可個別斷言該欄位存在、型別正確
+          - 重複偵測簽章建構採明確的攤還演算法：每個候選子樹以獨立 rolling buffer 隨主 walk 同步 append，禁止「每個候選各自重新走訪一次自己的子樹」；演算法需以程式碼註解或型別具名描述（例如 openCandidateBuffers 之類的資料結構），可被單元測試驗證同一節點不會因多個候選而被重複處理超過 O(1) 次攤還成本
+          - 對 500KB 平坦檔案 walk 時間 < 300ms（有 benchmark 測試）
+          - 額外對深巢狀輸入（至少 100 層巢狀 if/for/block）跑 benchmark，時間有明確數字上限並斷言；不得只用平坦檔案測效能
+          - 有測試斷言重複偵測候選子樹數量存在明確、具體數字的上限（例如經包含關係裁剪或去重後 candidate 數 < 一個具名常數），防止候選數量隨巢狀深度爆炸且未被偵測到
           - 巡訪順序確定，輸出陣列已排序（行號 → 欄號 → node kind）
         forbid: [遞迴到爆 stack, 用正規表示式取代 AST]
         status: todo
@@ -303,11 +325,12 @@ phases:
         model: sonnet-5
         effort: medium
         inputs: [packages/engine/src/walk.ts, packages/engine/src/types.ts, SPEC.md]
-        outputs: [packages/engine/src/metrics/*.ts, packages/engine/src/metrics/index.ts]
+        outputs: [packages/engine/src/metrics/*.ts, packages/engine/src/metrics/index.ts, packages/engine/scripts/gen-tables.ts, packages/engine/scripts/verify-tables.test.ts]
         dod:
           - 10 個獨立檔案，每個 export 一個純函數
           - 正規化公式逐字符合 SPEC，分數四捨五入為整數
           - 空檔案 / 無函數檔案不丟例外，回傳 SPEC 指定的預設值
+          - 提供一支建置期腳本（可呼叫 Math.log10，因這是建置期腳本非引擎執行期程式碼），依 SPEC §F.4 公式重新產生 TABLE_CC / TABLE_FLEN / TABLE_FANOUT，並有測試逐格比對腳本產出與 commit 進 repo 的凍結表格內容完全相同，任一格不符測試即失敗
         forbid: [讀取全域狀態, 用 Date/Math.random, 跨指標互相 import]
         status: todo
 
@@ -341,7 +364,7 @@ phases:
         dod:
           - 權重表為常數並附測試斷言每行權重和 = 1.0
           - 五行分數皆 0..100 整數，100 一律代表健康
-          - 失衡訊號有獨立測試（火旺剋金的合成案例）
+          - 失衡訊號 KE(A,B) 至少 4 組獨立測試：(1) V_A>=55 且 S_B<=45 且 KE>=25 三條件同時成立時判定 clash（火旺剋金合成案例）；(2) 僅 V_A 恰好差一點未達門檻（例如 V_A=54，其餘兩條件維持成立）時斷言 clash 不成立；(3) 僅 S_B 恰好差一點未達門檻（例如 S_B=46）時斷言 clash 不成立；(4) 僅 KE 恰好差一點未達門檻（例如 KE=24）時斷言 clash 不成立
         forbid: [權重寫死在計算式內而非常數表]
         status: todo
 
@@ -391,6 +414,8 @@ phases:
         outputs: [packages/engine/src/determinism.test.ts]
         dod:
           - 8 個 fixtures 各跑 200 次，JSON.stringify 結果全等
+          - 打亂輸入物件的鍵序（同內容、不同鍵序的物件或以不同鍵序 JSON.parse）不影響任何輸出分數或等級，有獨立測試斷言
+          - 有測試涵蓋 codeLines 從 19 跨越到 20 的邊界（lowEvidence 旗標翻轉點）：對一份 codeLines=19 的樣本新增一行完全無害的程式碼使其變成 codeLines=20 後，重新計算的吉凶等級與分數不得比新增前更差（斷言單調不降，不得因 lowEvidence 夾擠消失而倒退）
           - 有測試證明浮點捨入策略一致（SPEC §F）
           - 引擎 bundle 內不含 "document" / "window" 字串（build 產物檢查）
         forbid: [用 seed 隨機來假裝確定性]
@@ -420,7 +445,7 @@ phases:
 
       - id: P3-T01
         desc: tree-sitter Web Worker — grammar lazy load、語言偵測、進度回報、逾時保護
-        deps: [P2-T09]
+        deps: [P2-T09, P3-T11]
         level: L2
         agent: builder
         model: sonnet-5
@@ -468,6 +493,7 @@ phases:
           - prefers-reduced-motion 下直接呈現終態且資訊等價
           - 280px 與 480px 兩個尺寸皆正確，刻度不重疊
           - 有 aria-label 描述總分/等級/最弱一行
+          - aria-label 或旁側文字另需明確包含「煞氣總強度」與「重煞數量」兩個目前僅由晃動振幅與紅光暈染編碼、螢幕閱讀器與色弱使用者無法取得的數值文字等價
         forbid: [用 GIF 或圖片, 用 canvas 畫羅盤, 加第三種動效]
         status: todo
 
@@ -556,7 +582,7 @@ phases:
 
       - id: P3-T09
         desc: 主頁面組裝 — 空狀態、貼上/拖曳、進度、結果版面、玄學/正經切換、中英切換
-        deps: [P3-T03, P3-T04, P3-T05, P3-T08, P3-T01]
+        deps: [P3-T03, P3-T04, P3-T05, P3-T08, P3-T01, P3-T11]
         level: L2
         agent: builder
         model: sonnet-5
@@ -569,6 +595,7 @@ phases:
           - 空狀態有「看看範例」按鈕，一鍵載入病態 fixture
           - 模式切換不重新計算分數，只換文案（證明 R1/R4）
           - 375px 單欄堆疊正確
+          - 起卦動畫完成後，焦點主動移至結果標題（tabindex="-1" + focus()）或以 aria-live="polite" 宣告等級與總分，兩者至少擇一實作且有測試斷言其存在
         forbid: [切換模式時重打 LLM, 載入用轉圈而非進度]
         status: todo
 
@@ -586,6 +613,25 @@ phases:
           - 含浮水印與網址，尺寸精確 1200×630
           - 完全瀏覽器端，無網路請求
         forbid: [送資料到伺服器產圖, 字型未載入就繪製]
+        status: todo
+
+      - id: P3-T11
+        desc: 語言偵測 — 副檔名優先、內容啟發式為輔、歧義時的降級行為、使用者手動覆寫語言、偵測失敗的降級
+        deps: [P2-T09]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [packages/engine/src/types.ts, SPEC.md]
+        outputs: [src/lang/detect.ts, src/lang/detect.test.ts]
+        dod:
+          - 副檔名對照表涵蓋 ts/tsx/js/jsx/py/go/rs，且副檔名存在時一律優先於內容啟發式
+          - 無副檔名（例如純貼上文字）時以內容啟發式（關鍵字/語法特徵）給出最佳猜測語言
+          - 啟發式信心低於明訂門檻（歧義情況）時回傳「無法確定」而非強行猜測一個語言
+          - 提供手動選擇語言的覆寫入口；使用者手動選擇一律覆蓋自動偵測結果，並直接餵給 worker 使用
+          - 偵測失敗（無副檔名且啟發式也無法確定、或副檔名不在支援清單）時回傳結構化「未支援/待手動選擇」狀態，不 throw、不靜默猜錯語言
+          - 至少 8 組單元測試：5 語言各至少一組「靠副檔名判定」，另外至少 3 組「無副檔名靠內容啟發式判定」，其中至少 1 組為刻意歧義輸入並斷言回傳「無法確定」
+        forbid: [把檔案內容送到伺服器判定語言, 修改 tree-sitter grammar 本身]
         status: todo
 
       - id: P3-G
@@ -639,6 +685,8 @@ phases:
           - 全流程可純鍵盤完成（含貼上、起卦、切換、下載）
           - focus ring 為自訂金箔樣式，非瀏覽器預設也非 shadcn 預設
           - axe 自動測試 0 violations
+          - 375px 與桌面寬度（例如 1440px）兩種寬度下，Tab 順序皆與視覺閱讀順序一致，有測試或手動紀錄佐證
+          - 金箔 focus ring 對其實際會出現的表面（ink-1、ink-2、以及帶 cinnabar/celadon 填色的煞氣卡區塊邊緣）逐一驗證對比 ≥ 3:1，不得只驗證對頁面底色；因 axe 無法偵測此類情境相關對比，需附手動或視覺回歸測試證據
         forbid: [用 outline:none 不補替代, 用 aria-hidden 掩蓋問題]
         status: todo
 
@@ -654,7 +702,8 @@ phases:
         inputs: [.github/workflows/ci.yml, src/worker/parse.worker.ts, vite.config.ts]
         outputs: [tests/perf.bench.ts, .github/workflows/ci.yml]
         dod:
-          - 500KB fixture 從 postMessage 到 verdict < 2000ms，CI 內斷言
+          - 熱路徑（grammar 已快取）：500KB fixture 從 postMessage 到 verdict < 2000ms，CI 內斷言
+          - 冷啟動（grammar 尚未快取的首次訪客，例如 HN/Reddit 流量）：在節流連線設定下（模擬 Slow 4G，約 400Kbps down、400ms RTT）量測從按下起卦到看到定盤的總時間，目標 < 5000ms，與熱路徑的 2000ms 分開獨立斷言、獨立追蹤，不得混算成同一個數字
           - 主 bundle gzip 上限進 CI 且會 fail
           - Lighthouse CI 四項 > 90
         forbid: [靠關掉功能來達標, 只在本機量測]
