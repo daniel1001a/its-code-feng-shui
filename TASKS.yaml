@@ -1,0 +1,811 @@
+meta:
+  project: Code Feng-Shui 代碼風水學
+  owner: PO (human, sole reviewer)
+  tech_lead: Claude (this conversation)
+  updated: 2026-07-29
+  note: >
+    這是任務 DAG。每個 Phase 結束由 inspector 對 DoD 逐條打勾、critic 全量挑戰、
+    回報 PO 等 approved 才進下一 Phase。status 只有 todo / doing / blocked / done / dropped。
+
+legend:
+  levels:
+    L0: 機械工 — boilerplate、型別、測試骨架、文案搬運 → grunt / haiku-4.5 / low
+    L1: 標準實作 — 規格清楚、1-3 檔案、有既有範例 → builder / sonnet-5 / medium
+    L2: 需判斷 — 跨層整合、核心演算法、視覺調校 → tech-lead (自己做)
+    L3: 架構岔路 — 規格、資料模型、評分公式、技術取捨 → architect / opus-5 / high
+  review_roles:
+    critic: sonnet-5 / high — 每 Phase 結束全量 review，有權打回。不改程式碼。
+    inspector: haiku-4.5 / low — 對 DoD 打勾、跑測試、列缺件。不改程式碼。
+  rules:
+    - 同時最多 3 個並行 subagent，且不得修改同一檔案。
+    - 同一 task 失敗 2 次自動升一級；升到 tech-lead 仍失敗 2 次 → 停下問 PO。
+    - 單一 task 的 inputs 超過 5 個檔案 = 切太粗，退回重切。
+
+# ══════════════════════════════════════════════════════════════
+phases:
+
+  # ────────────────────────────────────────────────────────────
+  - phase: P0
+    name: 規格
+    gate: PO 批准 SPEC.md / TASKS.yaml / 風險清單 / 設計提案
+    tasks:
+
+      - id: P0-T01
+        desc: 評分模型規格 — 10 指標定義、五行權重表、煞氣清單、吉凶等級、引擎資料模型、確定性守則
+        deps: []
+        level: L3
+        agent: architect
+        model: opus-5
+        effort: high
+        inputs: []
+        outputs: [SPEC.md]
+        dod:
+          - 10 個指標，每個含四語言 node kind、正規化公式、健康區間、邊界行為
+          - 五行權重表每行權重和 = 1.0 且附算式
+          - ≥10 條煞氣，每條含數值門檻與可機械填空的建議模板
+          - 吉凶等級切點數值化、無缺口無重疊
+          - 資料模型為 TS interface，無 any，無實作碼
+        forbid: [實作碼, 改技術棧, 需型別推導或跨檔分析的指標]
+        status: done
+
+      - id: P0-T02
+        desc: SPEC.md — 整合 P0-T01 產出，補上定位/範圍/資料流圖/分享卡規格/技術決策/風險清單/Gate
+        deps: [P0-T01]
+        level: L2
+        agent: tech-lead
+        model: —
+        effort: —
+        inputs: [SPEC.md, docs/BRAND.md, DECISIONS.md]
+        outputs: [SPEC.md]
+        dod:
+          - 含 ASCII 資料流圖
+          - 每個關鍵技術決策附被否決的替代方案與否決理由
+          - 風險清單 ≥ 6 條，每條配對策與觸發訊號
+          - 六個 Phase 的 Gate 條件可驗證
+        forbid: [實作碼]
+        status: done
+
+      - id: P0-T03
+        desc: 設計提案 — 色票（含對比實測）、字體、羅盤視覺與動態、首頁 wireframe、5 條範例批語
+        deps: []
+        level: L2
+        agent: tech-lead
+        model: —
+        effort: —
+        inputs: []
+        outputs: [docs/BRAND.md]
+        dod:
+          - 所有文字色對 ink 底的 WCAG 對比實測值列出
+          - 羅盤動態分三段且有 reduced-motion 降級描述
+          - 空狀態與結果狀態各一張 ASCII wireframe
+          - 5 條範例批語，每條含化解之法與行號
+        forbid: [實作碼]
+        status: done
+
+      - id: P0-T04
+        desc: 大腦檔案初版 — CLAUDE.md / DECISIONS.md / STATE.md / TASKS.yaml
+        deps: []
+        level: L2
+        agent: tech-lead
+        model: —
+        effort: —
+        inputs: []
+        outputs: [CLAUDE.md, DECISIONS.md, STATE.md, TASKS.yaml]
+        dod:
+          - CLAUDE.md 含五鐵則的可執行檢查方式
+          - DECISIONS.md ≥ 5 則 ADR，皆為 5 行格式
+          - STATE.md 含成本摘要區塊
+        forbid: [實作碼]
+        status: done
+
+  # ────────────────────────────────────────────────────────────
+  - phase: P1
+    name: 骨架
+    gate: >
+      npm run dev 一鍵起、npm test 綠燈、CI 四關全過、
+      fixtures/ 有 4 語言各 2 個真實樣本、一條會失敗的 e2e 存在
+    tasks:
+
+      - id: P1-T01
+        desc: Vite + React 19 + TS strict 專案骨架，npm workspaces（root + packages/engine）
+        deps: [P0-T02]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [CLAUDE.md]
+        outputs: [package.json, tsconfig.base.json, tsconfig.json, vite.config.ts, packages/engine/package.json, packages/engine/tsconfig.json]
+        dod:
+          - npm run dev 起得來，顯示一個空殼頁
+          - tsc --noEmit 過，strict + noUncheckedIndexedAccess + exactOptionalPropertyTypes 全開
+          - packages/engine 的 tsconfig lib 不含 "dom"
+        forbid: [裝 UI 元件庫, 裝 Next.js, 加後端]
+        status: todo
+
+      - id: P1-T02
+        desc: ESLint (flat config) + Prettier + import 邊界規則（禁止 engine import react/dom/fetch）
+        deps: [P1-T01]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [package.json, tsconfig.base.json]
+        outputs: [eslint.config.js, .prettierrc, .editorconfig]
+        dod:
+          - npm run lint 綠燈
+          - 在 packages/engine 內寫 `document.title` 會被 lint 擋下（附一個被註解掉的反例證明）
+        forbid: [關閉 no-explicit-any, 用 eslint-disable 敷衍]
+        status: todo
+
+      - id: P1-T03
+        desc: Vitest + Testing Library + Playwright 設定，含 coverage 門檻設定檔
+        deps: [P1-T01]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [package.json, vite.config.ts]
+        outputs: [vitest.config.ts, playwright.config.ts, tests/setup.ts]
+        dod:
+          - npm test 綠燈（可為 0 測試但指令必須成功）
+          - coverage 門檻設在 packages/engine ≥ 85% lines
+          - playwright 用 PLAYWRIGHT_BROWSERS_PATH 既有 chromium，不下載
+        forbid: [裝額外 browser, 把 e2e 掛進 npm test]
+        status: todo
+
+      - id: P1-T04
+        desc: GitHub Actions CI 四關（lint / typecheck / test / build）+ bundle size 預算
+        deps: [P1-T02, P1-T03]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [package.json, eslint.config.js, vitest.config.ts]
+        outputs: [.github/workflows/ci.yml, .github/dependabot.yml]
+        dod:
+          - 四個 job 皆存在且獨立可跑
+          - build job 檢查主 bundle gzip < 180KB（不含 grammar wasm），超過則 fail
+          - dependabot 每週檢查 npm
+        forbid: [用 continue-on-error 讓 job 假綠, 把 secret 寫進 workflow]
+        status: todo
+
+      - id: P1-T05
+        desc: fixtures — 4 語言各 2 個真實樣本（一個健康、一個病態），附一份 README 說明每個樣本刻意包含哪些煞氣
+        deps: [P0-T01]
+        level: L0
+        agent: grunt
+        model: haiku-4.5
+        effort: low
+        inputs: [SPEC.md]
+        outputs: [fixtures/**, fixtures/README.md]
+        dod:
+          - 8 個檔案，ts/js/py/go/rs 各有涵蓋
+          - 病態樣本每個至少觸發 3 種不同煞氣（在 README 標明預期代碼）
+          - 每檔 < 400 行，皆為可編譯/可執行的真實程式碼，非亂碼
+        forbid: [從網路抄有授權疑慮的程式碼, 產生 minified 內容]
+        status: todo
+
+      - id: P1-T06
+        desc: 一條會失敗的 e2e smoke（貼上程式碼 → 看到吉凶等級），標記為預期失敗
+        deps: [P1-T03]
+        level: L0
+        agent: grunt
+        model: haiku-4.5
+        effort: low
+        inputs: [playwright.config.ts]
+        outputs: [tests/e2e/smoke.spec.ts]
+        dod:
+          - 測試存在且描述完整使用者路徑
+          - 目前跑起來是 fail（因功能未實作），不是 skip
+        forbid: [用 test.skip 假裝過關]
+        status: todo
+
+      - id: P1-T07
+        desc: 信任檔案 — LICENSE (MIT) / SECURITY.md / CONTRIBUTING.md / CODE_OF_CONDUCT.md / .gitignore
+        deps: [P1-T01]
+        level: L0
+        agent: grunt
+        model: haiku-4.5
+        effort: low
+        inputs: [CLAUDE.md]
+        outputs: [LICENSE, SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md, .gitignore]
+        dod:
+          - LICENSE 為標準 MIT，年份與作者正確
+          - SECURITY.md 說明回報管道與「本站不接收使用者程式碼」的事實
+          - CONTRIBUTING.md 含 Conventional Commits 規範與 PR < 400 行的約定
+        forbid: [自行編造 email 或安全承諾]
+        status: todo
+
+      - id: P1-G
+        desc: P1 Gate — inspector 驗收 + critic 挑戰
+        deps: [P1-T04, P1-T05, P1-T06, P1-T07]
+        level: L1
+        agent: inspector, critic
+        model: haiku-4.5, sonnet-5
+        effort: low, high
+        inputs: [SPEC.md, .github/workflows/ci.yml, TASKS.yaml]
+        outputs: [.scratch/p1-review.md]
+        dod:
+          - Gate 五條逐條標示 pass/fail 與證據
+          - critic 列出 ≥ 5 條可執行的疑慮，含「這看起來像不像 AI 樣板」的判斷
+        forbid: [改程式碼]
+        status: todo
+
+  # ────────────────────────────────────────────────────────────
+  - phase: P2
+    name: 引擎（確定性層）
+    gate: >
+      同輸入必同輸出（有測試證明）；10 個指標各 3 個測試（正常/極端/空）；
+      引擎不依賴 DOM 與 React
+    tasks:
+
+      - id: P2-T01
+        desc: 引擎型別層 — AnalysisInput / MetricResult / ElementScores / ShaFinding / Verdict / LlmPayload
+        deps: [P1-T01, P0-T01]
+        level: L0
+        agent: grunt
+        model: haiku-4.5
+        effort: low
+        inputs: [SPEC.md]
+        outputs: [packages/engine/src/types.ts]
+        dod:
+          - 逐字對應 SPEC §E 的 interface，無 any
+          - LlmPayload 型別上不可能含原始碼欄位
+          - tsc --noEmit 過
+        forbid: [自行增刪欄位, 寫實作]
+        status: todo
+
+      - id: P2-T02
+        desc: 語言適配層 — 四語言的 node-kind 對照表（function / branch / loop / comment / import / catch）
+        deps: [P2-T01]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [SPEC.md, packages/engine/src/types.ts]
+        outputs: [packages/engine/src/languages/index.ts, packages/engine/src/languages/*.ts]
+        dod:
+          - ts/js/python/go/rust 五份對照表，每類至少列出該語言全部相關 node kind
+          - 對照表是純資料，可被單元測試直接斷言
+          - 新增語言只需新增一個檔案，不需改巡訪邏輯
+        forbid: [在此層寫指標計算, import tree-sitter runtime]
+        status: todo
+
+      - id: P2-T03
+        desc: AST 單次巡訪器 — 一次 cursor walk 收集所有指標所需的原始事實
+        deps: [P2-T02]
+        level: L2
+        agent: tech-lead
+        model: —
+        effort: —
+        inputs: [packages/engine/src/languages/index.ts, packages/engine/src/types.ts, SPEC.md]
+        outputs: [packages/engine/src/walk.ts]
+        dod:
+          - 單次 walk 產出所有 10 個指標的輸入事實，不重複走樹
+          - 對 500KB 檔案 walk 時間 < 300ms（有 benchmark 測試）
+          - 巡訪順序確定，輸出陣列已排序（行號 → 欄號 → node kind）
+        forbid: [遞迴到爆 stack, 用正規表示式取代 AST]
+        status: todo
+
+      - id: P2-T04
+        desc: 10 個指標函數（純函數，吃 walk 事實吐 MetricResult）
+        deps: [P2-T03]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [packages/engine/src/walk.ts, packages/engine/src/types.ts, SPEC.md]
+        outputs: [packages/engine/src/metrics/*.ts, packages/engine/src/metrics/index.ts]
+        dod:
+          - 10 個獨立檔案，每個 export 一個純函數
+          - 正規化公式逐字符合 SPEC，分數四捨五入為整數
+          - 空檔案 / 無函數檔案不丟例外，回傳 SPEC 指定的預設值
+        forbid: [讀取全域狀態, 用 Date/Math.random, 跨指標互相 import]
+        status: todo
+
+      - id: P2-T05
+        desc: 10 指標 × 3 測試（正常 / 極端 / 空）+ 快照測試鎖定 fixtures 分數
+        deps: [P2-T04, P1-T05]
+        level: L0
+        agent: grunt
+        model: haiku-4.5
+        effort: low
+        inputs: [packages/engine/src/metrics/index.ts, fixtures/README.md]
+        outputs: [packages/engine/src/metrics/*.test.ts]
+        dod:
+          - 30 個測試全綠
+          - 每個指標的極端測試對應 SPEC 列出的邊界情況
+          - fixtures 快照存在，人為改動分數會讓測試紅
+        forbid: [改實作讓測試過, 用 toBeDefined 敷衍]
+        status: todo
+
+      - id: P2-T06
+        desc: 五行映射 + 相生相剋失衡訊號
+        deps: [P2-T04]
+        level: L2
+        agent: tech-lead
+        model: —
+        effort: —
+        inputs: [packages/engine/src/metrics/index.ts, SPEC.md]
+        outputs: [packages/engine/src/elements.ts, packages/engine/src/elements.test.ts]
+        dod:
+          - 權重表為常數並附測試斷言每行權重和 = 1.0
+          - 五行分數皆 0..100 整數，100 一律代表健康
+          - 失衡訊號有獨立測試（火旺剋金的合成案例）
+        forbid: [權重寫死在計算式內而非常數表]
+        status: todo
+
+      - id: P2-T07
+        desc: 煞氣偵測器（≥10 種）+ 建議模板填空
+        deps: [P2-T04, P2-T06]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [packages/engine/src/metrics/index.ts, packages/engine/src/elements.ts, SPEC.md]
+        outputs: [packages/engine/src/sha/*.ts, packages/engine/src/sha/index.ts]
+        dod:
+          - 每種煞氣一個純函數，門檻為具名常數
+          - 每個 finding 必帶 startLine/endLine 與可填入模板的 identifier
+          - 煞氣輸出依 severity → startLine 穩定排序
+        forbid: [門檻寫成魔術數字, 產生沒有行號的 finding]
+        status: todo
+
+      - id: P2-T08
+        desc: 吉凶等級 + verdict 組裝 + LlmPayload 建構（保證不含原始碼）
+        deps: [P2-T06, P2-T07]
+        level: L2
+        agent: tech-lead
+        model: —
+        effort: —
+        inputs: [packages/engine/src/elements.ts, packages/engine/src/sha/index.ts, packages/engine/src/types.ts]
+        outputs: [packages/engine/src/verdict.ts, packages/engine/src/index.ts]
+        dod:
+          - 等級切點總覆蓋 0..100，有 property test 證明單調性
+          - 有一條測試斷言 LlmPayload 序列化後的字串不含 fixtures 原始碼的任一行
+          - LlmPayload 序列化後 < 500 tokens（以字元數 × 0.4 估算並斷言）
+          - 混沌 / 無象 特殊狀態短路返回，不執行五行加權（SPEC §14.4）
+        forbid: [把原始碼片段放進 payload, 用 LLM 決定等級]
+        status: todo
+
+      - id: P2-T09
+        desc: 確定性 property test — 同輸入 200 次必同輸出；打亂物件鍵序不影響結果
+        deps: [P2-T08]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [packages/engine/src/index.ts, fixtures/README.md]
+        outputs: [packages/engine/src/determinism.test.ts]
+        dod:
+          - 8 個 fixtures 各跑 200 次，JSON.stringify 結果全等
+          - 有測試證明浮點捨入策略一致（SPEC §F）
+          - 引擎 bundle 內不含 "document" / "window" 字串（build 產物檢查）
+        forbid: [用 seed 隨機來假裝確定性]
+        status: todo
+
+      - id: P2-G
+        desc: P2 Gate — inspector 驗收 + critic 挑戰（重點：邊界、效能、確定性漏洞）
+        deps: [P2-T05, P2-T09]
+        level: L1
+        agent: inspector, critic
+        model: haiku-4.5, sonnet-5
+        effort: low, high
+        inputs: [SPEC.md, packages/engine/src/index.ts, TASKS.yaml]
+        outputs: [.scratch/p2-review.md]
+        dod:
+          - coverage ≥ 85% 有證據
+          - critic 針對「指標是否真的量到維護性」提出挑戰，非只看程式碼風格
+        forbid: [改程式碼]
+        status: todo
+
+  # ────────────────────────────────────────────────────────────
+  - phase: P3
+    name: 介面
+    gate: >
+      能錄一支 30 秒 demo，全程不用說「這裡之後會…」；斷網仍可完整輸出
+    tasks:
+
+      - id: P3-T01
+        desc: tree-sitter Web Worker — grammar lazy load、語言偵測、進度回報、逾時保護
+        deps: [P2-T09]
+        level: L2
+        agent: tech-lead
+        model: —
+        effort: —
+        inputs: [packages/engine/src/index.ts, SPEC.md]
+        outputs: [src/worker/parse.worker.ts, src/worker/client.ts]
+        dod:
+          - grammar 不進主 bundle（build 產物檢查）
+          - 回報 downloading / parsing / scoring 三階段進度百分比
+          - 解析失敗或逾時 5s 回傳結構化錯誤，不 throw 到 UI
+        forbid: [在主執行緒解析, 用 eval 載入 grammar]
+        status: todo
+
+      - id: P3-T02
+        desc: 設計 token 層 — Tailwind config 承載 BRAND 色票、字階、髮絲線；字型子集化與載入
+        deps: [P1-T02]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [docs/BRAND.md, package.json]
+        outputs: [tailwind.config.ts, src/styles/tokens.css, src/styles/fonts.css]
+        dod:
+          - 9 個色 token 全部存在且命名與 BRAND.md 一致
+          - 中文字型有 unicode-range 子集，woff2 總量 < 300KB
+          - 全站無 sans-serif fallback（font stack 全為襯線）
+        forbid: [引入 shadcn, 用預設 Tailwind 色盤, 用 CDN 載字型]
+        status: todo
+
+      - id: P3-T03
+        desc: 羅盤元件 — SVG 三環、五行扇區、指針、紅光、三段定盤動畫、reduced-motion 降級
+        deps: [P3-T02, P2-T08]
+        level: L2
+        agent: tech-lead
+        model: —
+        effort: —
+        inputs: [docs/BRAND.md, packages/engine/src/types.ts, src/styles/tokens.css]
+        outputs: [src/components/Compass/*.tsx]
+        dod:
+          - 指針角度、過衝、振幅全由 verdict 推導，同分數必同動畫
+          - prefers-reduced-motion 下直接呈現終態且資訊等價
+          - 280px 與 480px 兩個尺寸皆正確，刻度不重疊
+          - 有 aria-label 描述總分/等級/最弱一行
+        forbid: [用 GIF 或圖片, 用 canvas 畫羅盤, 加第三種動效]
+        status: todo
+
+      - id: P3-T04
+        desc: 五行雷達圖 + 分數條
+        deps: [P3-T02, P2-T06]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [docs/BRAND.md, packages/engine/src/types.ts, src/styles/tokens.css]
+        outputs: [src/components/Radar/*.tsx]
+        dod:
+          - 純 SVG，無圖表庫
+          - 五軸標籤為 木火土金水，數值同時以文字呈現（螢幕閱讀器可用）
+          - 無動效（動效額度已用在羅盤）
+        forbid: [裝 recharts/d3, 加動畫]
+        status: todo
+
+      - id: P3-T05
+        desc: 煞氣卡列表 + 化解之法呈現 + 滑入動效
+        deps: [P3-T02, P2-T07]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [docs/BRAND.md, packages/engine/src/types.ts, src/styles/tokens.css]
+        outputs: [src/components/ShaCard/*.tsx]
+        dod:
+          - 每張卡必顯示 severity / 行號範圍 / 化解之法
+          - 無圓角無陰影，用金箔髮絲線界定
+          - stagger 60ms，reduced-motion 下無位移
+        forbid: [把化解之法藏在展開區塊, 用 emoji 當 severity 圖示]
+        status: todo
+
+      - id: P3-T06
+        desc: 本地模板文案層 — 玄學/正經 × 繁中/英文 四組，從 verdict JSON 填空
+        deps: [P2-T08]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [docs/BRAND.md, packages/engine/src/types.ts, SPEC.md]
+        outputs: [src/copy/templates/*.ts, src/copy/render.ts]
+        dod:
+          - 四組文案覆蓋全部煞氣代碼與全部吉凶等級，無漏
+          - 玄學與正經兩版的可執行建議逐字等價（有測試斷言行號與動作動詞一致）
+          - 無 LLM 也能輸出完整結果（R3）
+        forbid: [模板內出現驚嘆號或 emoji, 兩模式建議不一致]
+        status: todo
+
+      - id: P3-T07
+        desc: Cloudflare Worker LLM 代理 — 藏 key、rate limit、payload 白名單校驗、逾時
+        deps: [P2-T08]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [packages/engine/src/types.ts, SPEC.md]
+        outputs: [worker/src/index.ts, worker/wrangler.toml, worker/src/index.test.ts]
+        dod:
+          - 收到不在白名單的欄位一律 400（防止前端誤送原始碼）
+          - 每 IP rate limit，超限回 429 且前端走 fallback
+          - key 只從 env 讀，repo 內 grep 不到任何 key
+          - 逾時 4s 回 503
+        forbid: [把 key 寫進 wrangler.toml, log 出 payload 內容, 接受任意 JSON]
+        status: todo
+
+      - id: P3-T08
+        desc: LLM 文案層整合 — 呼叫代理、分數區間快取、失敗即降級模板、絕不覆寫行號
+        deps: [P3-T06, P3-T07]
+        level: L2
+        agent: tech-lead
+        model: —
+        effort: —
+        inputs: [src/copy/render.ts, worker/src/index.ts, packages/engine/src/types.ts]
+        outputs: [src/copy/llm.ts, src/copy/cache.ts, src/copy/llm.test.ts]
+        dod:
+          - LLM 回應中的行號一律丟棄，行號永遠來自本地 verdict（有測試）
+          - 斷網 / 429 / 500 / 逾時 四種情境皆降級成功（有測試）
+          - golden case ≥ 5 組，鎖定 prompt 與輸出格式
+        forbid: [讓 LLM 決定任何數值, 送原始碼, 失敗時顯示錯誤畫面]
+        status: todo
+
+      - id: P3-T09
+        desc: 主頁面組裝 — 空狀態、貼上/拖曳、進度、結果版面、玄學/正經切換、中英切換
+        deps: [P3-T03, P3-T04, P3-T05, P3-T08, P3-T01]
+        level: L2
+        agent: tech-lead
+        model: —
+        effort: —
+        inputs: [docs/BRAND.md, src/worker/client.ts, src/copy/llm.ts]
+        outputs: [src/App.tsx, src/routes/Home.tsx]
+        dod:
+          - 空狀態有「看看範例」按鈕，一鍵載入病態 fixture
+          - 模式切換不重新計算分數，只換文案（證明 R1/R4）
+          - 375px 單欄堆疊正確
+        forbid: [切換模式時重打 LLM, 載入用轉圈而非進度]
+        status: todo
+
+      - id: P3-T10
+        desc: 分享卡 Canvas 渲染 1200×630 — 字型 await load、浮水印、下載
+        deps: [P3-T09]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [docs/BRAND.md, packages/engine/src/types.ts, src/components/Compass/index.tsx]
+        outputs: [src/share/card.ts, src/share/card.test.ts]
+        dod:
+          - 中文字型正確嵌入，測試斷言 document.fonts.check 為 true 才繪製
+          - 含浮水印與網址，尺寸精確 1200×630
+          - 完全瀏覽器端，無網路請求
+        forbid: [送資料到伺服器產圖, 字型未載入就繪製]
+        status: todo
+
+      - id: P3-G
+        desc: P3 Gate — inspector 驗收 + critic 挑戰（重點：斷網路徑、視覺是否像 AI 樣板）
+        deps: [P3-T10]
+        level: L1
+        agent: inspector, critic
+        model: haiku-4.5, sonnet-5
+        effort: low, high
+        inputs: [SPEC.md, docs/BRAND.md, src/App.tsx]
+        outputs: [.scratch/p3-review.md]
+        dod:
+          - 斷網情境實測截圖或測試證據
+          - critic 明確回答「這個畫面像不像 AI 生成的樣板」並舉證
+        forbid: [改程式碼]
+        status: todo
+
+  # ────────────────────────────────────────────────────────────
+  - phase: P4
+    name: 硬化
+    gate: >
+      Lighthouse 全項 > 90；鍵盤可完整操作；prefers-reduced-motion 有降級；
+      500KB 檔案 < 2 秒；Worker 有 rate limit 且無 key 洩漏
+    tasks:
+
+      - id: P4-T01
+        desc: 邊界情況 — 空輸入/超大檔/二進位/minified/語法錯誤/不支援語言/非 UTF-8
+        deps: [P3-G]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [src/worker/client.ts, packages/engine/src/index.ts, SPEC.md]
+        outputs: [src/errors.ts, tests/edge-cases.test.ts]
+        dod:
+          - 七種情境各有測試，皆給出可讀訊息（發生什麼 + 怎麼修），無白畫面
+          - 語法錯誤仍輸出部分結果（tree-sitter 容錯樹）
+        forbid: [用 alert, 顯示原始例外堆疊]
+        status: todo
+
+      - id: P4-T02
+        desc: 無障礙 — 鍵盤全操作、focus ring、aria、螢幕閱讀器文字、reduced-motion 全站檢查
+        deps: [P3-G]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [src/App.tsx, docs/BRAND.md]
+        outputs: [src/a11y/*.ts, tests/a11y.test.ts]
+        dod:
+          - 全流程可純鍵盤完成（含貼上、起卦、切換、下載）
+          - focus ring 為自訂金箔樣式，非瀏覽器預設也非 shadcn 預設
+          - axe 自動測試 0 violations
+        forbid: [用 outline:none 不補替代, 用 aria-hidden 掩蓋問題]
+        status: todo
+
+      - id: P4-T03
+        desc: 效能預算 — 500KB < 2s 實測、bundle 上限進 CI、grammar 預抓策略
+        deps: [P3-G]
+        level: L2
+        agent: tech-lead
+        model: —
+        effort: —
+        inputs: [.github/workflows/ci.yml, src/worker/parse.worker.ts, vite.config.ts]
+        outputs: [tests/perf.bench.ts, .github/workflows/ci.yml]
+        dod:
+          - 500KB fixture 從 postMessage 到 verdict < 2000ms，CI 內斷言
+          - 主 bundle gzip 上限進 CI 且會 fail
+          - Lighthouse CI 四項 > 90
+        forbid: [靠關掉功能來達標, 只在本機量測]
+        status: todo
+
+      - id: P4-T04
+        desc: 可觀測性 — Sentry 免費層（含 PII 過濾）、CF Analytics、LLM 失敗率與延遲指標
+        deps: [P3-T07]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [worker/src/index.ts, src/copy/llm.ts, SPEC.md]
+        outputs: [src/observability.ts, worker/src/metrics.ts]
+        dod:
+          - Sentry beforeSend 剝除所有可能含程式碼的欄位（有測試）
+          - 分析為匿名，不設 cookie，不追蹤個人
+          - Worker 記錄 LLM 失敗率與 p95 延遲
+        forbid: [送任何程式碼片段到 Sentry, 用會設 cookie 的分析服務]
+        status: todo
+
+      - id: P4-G
+        desc: P4 Gate — inspector 驗收 + critic 安全審查（key 洩漏、CSP、XSS、供應鏈）
+        deps: [P4-T01, P4-T02, P4-T03, P4-T04]
+        level: L1
+        agent: inspector, critic
+        model: haiku-4.5, sonnet-5
+        effort: low, high
+        inputs: [SPEC.md, worker/src/index.ts, src/observability.ts]
+        outputs: [.scratch/p4-review.md]
+        dod:
+          - Lighthouse 四項數值列出
+          - critic 出具安全清單：無 key 洩漏、CSP 存在、使用者程式碼從不外送
+        forbid: [改程式碼]
+        status: todo
+
+  # ────────────────────────────────────────────────────────────
+  - phase: P5
+    name: 發射
+    gate: >
+      README 首屏有動圖、30 秒內看懂價值；ARCHITECTURE.md 完成；發射素材齊全
+    tasks:
+
+      - id: P5-T01
+        desc: 視覺打磨 — 羅盤細節、字級節奏、留白、375px 檢查
+        deps: [P4-G]
+        level: L2
+        agent: tech-lead
+        model: —
+        effort: —
+        inputs: [docs/BRAND.md, src/components/Compass/index.tsx, src/routes/Home.tsx]
+        outputs: [src/**]
+        dod:
+          - 羅盤在 375 / 768 / 1440 三個寬度皆正確
+          - 全站確認無 shadcn 味（無預設圓角/陰影/focus ring）
+        forbid: [加第三種動效, 改色票]
+        status: todo
+
+      - id: P5-T02
+        desc: docs/ARCHITECTURE.md — 資料流圖、為何分層、為何零後端、引擎可攜性
+        deps: [P4-G]
+        level: L2
+        agent: tech-lead
+        model: —
+        effort: —
+        inputs: [SPEC.md, DECISIONS.md, packages/engine/src/index.ts]
+        outputs: [docs/ARCHITECTURE.md]
+        dod:
+          - 有圖（mermaid 或 ASCII）
+          - 明確回答「為什麼把玄學層與計算層分開」與「為什麼零後端」
+          - 面試官讀 5 分鐘能複述架構
+        forbid: [貼大段程式碼充版面]
+        status: todo
+
+      - id: P5-T03
+        desc: README — 首屏羅盤動圖 + 一句話 + Try it；隱私聲明；30 秒理解
+        deps: [P5-T01, P5-T04]
+        level: L1
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        inputs: [docs/BRAND.md, docs/ARCHITECTURE.md, SPEC.md]
+        outputs: [README.md]
+        dod:
+          - 首屏三行內講完是什麼、給誰、怎麼試
+          - 明說程式碼不上傳
+          - 含 badge（CI / license）與 CHANGELOG 連結
+        forbid: [超過一張動圖在首屏, 寫「歡迎 star」之類的乞討]
+        status: todo
+
+      - id: P5-T04
+        desc: Demo 素材 — 30 秒無聲 GIF + 90 秒有旁白影片腳本
+        deps: [P5-T01]
+        level: L2
+        agent: tech-lead
+        model: —
+        effort: —
+        inputs: [src/routes/Home.tsx, docs/BRAND.md]
+        outputs: [docs/media/demo.gif, docs/media/script-90s.md]
+        dod:
+          - GIF < 4MB，涵蓋貼上 → 定盤 → 煞氣 → 分享卡
+          - 旁白腳本逐句標時間軸
+        forbid: [用假畫面或 mockup 冒充實際產品]
+        status: todo
+
+      - id: P5-T05
+        desc: 技術文章 1500-2500 字 —「確定性層 + LLM 表述層」可複用架構模式
+        deps: [P5-T02]
+        level: L2
+        agent: tech-lead
+        model: —
+        effort: —
+        inputs: [docs/ARCHITECTURE.md, DECISIONS.md]
+        outputs: [docs/writing/deterministic-core-llm-shell.md]
+        dod:
+          - 字數落在 1500-2500
+          - 重點在架構模式的可複用性，不是產品廣告
+          - 含至少一段真實程式碼與一張圖
+        forbid: [寫成教學文, 用 AI 味的三段式結構]
+        status: todo
+
+      - id: P5-T06
+        desc: 發射素材 — HN 標題 ×3 / Reddit 貼文 / X thread 6-8 則 / 分享卡範例
+        deps: [P5-T03, P5-T04]
+        level: L0
+        agent: grunt
+        model: haiku-4.5
+        effort: low
+        inputs: [README.md, docs/media/demo.gif, docs/BRAND.md]
+        outputs: [docs/launch/*.md]
+        dod:
+          - HN 標題三個候選，皆不含 emoji 與驚嘆號
+          - X thread 每則 < 280 字元，第 1 則含動圖
+          - 語氣與 BRAND.md §6 一致
+        forbid: [用 emoji, 用「🚀 Launching」句型, 誇大功能]
+        status: todo
+
+      - id: P5-T07
+        desc: 成長基建 — OG meta、sitemap、robots、CHANGELOG、等待名單表單（驗證 Pro 需求）
+        deps: [P4-G]
+        level: L0
+        agent: grunt
+        model: haiku-4.5
+        effort: low
+        inputs: [docs/BRAND.md, index.html]
+        outputs: [index.html, public/sitemap.xml, public/robots.txt, CHANGELOG.md]
+        dod:
+          - og:image / twitter:card / description 齊全且預覽正確
+          - 等待名單為外部表單連結，不自建資料庫
+          - CHANGELOG 遵循 Keep a Changelog + SemVer
+        forbid: [自建資料庫收 email, 追蹤個人identifiable資料]
+        status: todo
+
+      - id: P5-G
+        desc: P5 Gate — inspector 驗收 + critic 終審（含「這像不像個人作品集裡最強的一件」）
+        deps: [P5-T05, P5-T06, P5-T07]
+        level: L1
+        agent: inspector, critic
+        model: haiku-4.5, sonnet-5
+        effort: low, high
+        inputs: [README.md, docs/ARCHITECTURE.md, SPEC.md]
+        outputs: [.scratch/p5-review.md]
+        dod:
+          - 全部 Gate 條件回顧一次
+          - critic 給出發射前必修清單與可延後清單
+        forbid: [改程式碼]
+        status: todo
+
+# ══════════════════════════════════════════════════════════════
+future_work:
+  - 整個 repo 掃描（需先驗證等待名單需求）
+  - CLI / GitHub Action / VS Code 三個殼（引擎已預留）
+  - 歷史趨勢圖
+  - i18n 框架（目前僅繁中 + 英文兩份文案）
+  - 淺色主題（見 ADR-004）
+  - 付費機制
