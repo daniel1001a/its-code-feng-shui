@@ -11,7 +11,9 @@ legend:
   levels:
     L0: 機械工 — boilerplate、型別、測試骨架、文案搬運 → grunt / haiku-4.5 / low
     L1: 標準實作 — 規格清楚、1-3 檔案、有既有範例 → builder / sonnet-5 / medium
-    L2: 需判斷 — 跨層整合、核心演算法、視覺調校 → tech-lead (自己做)
+    L2: 需判斷 — 跨層整合、核心演算法、視覺調校
+        → tech-lead 寫規格 (spec_by) → builder 實作 → tech-lead 審核 (review_by)
+        Tech Lead 是大腦不是手；難的是規格，不是打字。
     L3: 架構岔路 — 規格、資料模型、評分公式、技術取捨 → architect / opus-5 / high
   review_roles:
     critic: sonnet-5 / high — 每 Phase 結束全量 review，有權打回。不改程式碼。
@@ -20,6 +22,10 @@ legend:
     - 同時最多 3 個並行 subagent，且不得修改同一檔案。
     - 同一 task 失敗 2 次自動升一級；升到 tech-lead 仍失敗 2 次 → 停下問 PO。
     - 單一 task 的 inputs 超過 5 個檔案 = 切太粗，退回重切。
+    - 預設答案是「派給 worker」；tech-lead 自己動手需要理由。
+    - tech-lead 只保留五件事：拆解 / 寫 task 規格 / 審核整合 / 決策與 ADR / 對 PO 回報。
+    - 每個 Phase 結束一定跑 critic + inspector，不得因「我看過了」而跳過。
+    - tech-lead 親手改 worker 產出超過 30% → 規格沒寫好，下次先修規格再派，並記入 STATE.md。
 
 # ══════════════════════════════════════════════════════════════
 phases:
@@ -275,9 +281,11 @@ phases:
         desc: AST 單次巡訪器 — 一次 cursor walk 收集所有指標所需的原始事實
         deps: [P2-T02]
         level: L2
-        agent: tech-lead
-        model: —
-        effort: —
+        agent: builder
+        model: sonnet-5
+        effort: high
+        spec_by: tech-lead
+        review_by: tech-lead
         inputs: [packages/engine/src/languages/index.ts, packages/engine/src/types.ts, SPEC.md]
         outputs: [packages/engine/src/walk.ts]
         dod:
@@ -323,9 +331,11 @@ phases:
         desc: 五行映射 + 相生相剋失衡訊號
         deps: [P2-T04]
         level: L2
-        agent: tech-lead
-        model: —
-        effort: —
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        spec_by: tech-lead
+        review_by: tech-lead
         inputs: [packages/engine/src/metrics/index.ts, SPEC.md]
         outputs: [packages/engine/src/elements.ts, packages/engine/src/elements.test.ts]
         dod:
@@ -355,9 +365,11 @@ phases:
         desc: 吉凶等級 + verdict 組裝 + LlmPayload 建構（保證不含原始碼）
         deps: [P2-T06, P2-T07]
         level: L2
-        agent: tech-lead
-        model: —
-        effort: —
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        spec_by: tech-lead
+        review_by: tech-lead
         inputs: [packages/engine/src/elements.ts, packages/engine/src/sha/index.ts, packages/engine/src/types.ts]
         outputs: [packages/engine/src/verdict.ts, packages/engine/src/index.ts]
         dod:
@@ -410,9 +422,11 @@ phases:
         desc: tree-sitter Web Worker — grammar lazy load、語言偵測、進度回報、逾時保護
         deps: [P2-T09]
         level: L2
-        agent: tech-lead
-        model: —
-        effort: —
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        spec_by: tech-lead
+        review_by: tech-lead
         inputs: [packages/engine/src/index.ts, SPEC.md]
         outputs: [src/worker/parse.worker.ts, src/worker/client.ts]
         dod:
@@ -442,9 +456,11 @@ phases:
         desc: 羅盤元件 — SVG 三環、五行扇區、指針、紅光、三段定盤動畫、reduced-motion 降級
         deps: [P3-T02, P2-T08]
         level: L2
-        agent: tech-lead
-        model: —
-        effort: —
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        spec_by: tech-lead
+        review_by: tech-lead
         inputs: [docs/BRAND.md, packages/engine/src/types.ts, src/styles/tokens.css]
         outputs: [src/components/Compass/*.tsx]
         dod:
@@ -524,9 +540,11 @@ phases:
         desc: LLM 文案層整合 — 呼叫代理、分數區間快取、失敗即降級模板、絕不覆寫行號
         deps: [P3-T06, P3-T07]
         level: L2
-        agent: tech-lead
-        model: —
-        effort: —
+        agent: builder
+        model: sonnet-5
+        effort: high
+        spec_by: tech-lead
+        review_by: tech-lead
         inputs: [src/copy/render.ts, worker/src/index.ts, packages/engine/src/types.ts]
         outputs: [src/copy/llm.ts, src/copy/cache.ts, src/copy/llm.test.ts]
         dod:
@@ -540,9 +558,11 @@ phases:
         desc: 主頁面組裝 — 空狀態、貼上/拖曳、進度、結果版面、玄學/正經切換、中英切換
         deps: [P3-T03, P3-T04, P3-T05, P3-T08, P3-T01]
         level: L2
-        agent: tech-lead
-        model: —
-        effort: —
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        spec_by: tech-lead
+        review_by: tech-lead
         inputs: [docs/BRAND.md, src/worker/client.ts, src/copy/llm.ts]
         outputs: [src/App.tsx, src/routes/Home.tsx]
         dod:
@@ -626,9 +646,11 @@ phases:
         desc: 效能預算 — 500KB < 2s 實測、bundle 上限進 CI、grammar 預抓策略
         deps: [P3-G]
         level: L2
-        agent: tech-lead
-        model: —
-        effort: —
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        spec_by: tech-lead
+        review_by: tech-lead
         inputs: [.github/workflows/ci.yml, src/worker/parse.worker.ts, vite.config.ts]
         outputs: [tests/perf.bench.ts, .github/workflows/ci.yml]
         dod:
@@ -680,9 +702,11 @@ phases:
         desc: 視覺打磨 — 羅盤細節、字級節奏、留白、375px 檢查
         deps: [P4-G]
         level: L2
-        agent: tech-lead
-        model: —
-        effort: —
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        spec_by: tech-lead
+        review_by: tech-lead
         inputs: [docs/BRAND.md, src/components/Compass/index.tsx, src/routes/Home.tsx]
         outputs: [src/**]
         dod:
@@ -695,9 +719,11 @@ phases:
         desc: docs/ARCHITECTURE.md — 資料流圖、為何分層、為何零後端、引擎可攜性
         deps: [P4-G]
         level: L2
-        agent: tech-lead
-        model: —
-        effort: —
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        spec_by: tech-lead
+        review_by: tech-lead
         inputs: [SPEC.md, DECISIONS.md, packages/engine/src/index.ts]
         outputs: [docs/ARCHITECTURE.md]
         dod:
@@ -727,9 +753,11 @@ phases:
         desc: Demo 素材 — 30 秒無聲 GIF + 90 秒有旁白影片腳本
         deps: [P5-T01]
         level: L2
-        agent: tech-lead
-        model: —
-        effort: —
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        spec_by: tech-lead
+        review_by: tech-lead
         inputs: [src/routes/Home.tsx, docs/BRAND.md]
         outputs: [docs/media/demo.gif, docs/media/script-90s.md]
         dod:
@@ -742,9 +770,11 @@ phases:
         desc: 技術文章 1500-2500 字 —「確定性層 + LLM 表述層」可複用架構模式
         deps: [P5-T02]
         level: L2
-        agent: tech-lead
-        model: —
-        effort: —
+        agent: builder
+        model: sonnet-5
+        effort: medium
+        spec_by: tech-lead
+        review_by: tech-lead
         inputs: [docs/ARCHITECTURE.md, DECISIONS.md]
         outputs: [docs/writing/deterministic-core-llm-shell.md]
         dod:
