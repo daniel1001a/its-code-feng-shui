@@ -142,7 +142,7 @@ phases:
           - npm run lint 綠燈
           - 在 packages/engine 內寫 `document.title` 會被 lint 擋下（附一個被註解掉的反例證明）
         forbid: [關閉 no-explicit-any, 用 eslint-disable 敷衍]
-        status: todo
+        status: done
 
       - id: P1-T03
         desc: Vitest + Testing Library + Playwright 設定，含 coverage 門檻設定檔
@@ -158,7 +158,7 @@ phases:
           - coverage 門檻設在 packages/engine ≥ 85% lines
           - playwright 用 PLAYWRIGHT_BROWSERS_PATH 既有 chromium，不下載
         forbid: [裝額外 browser, 把 e2e 掛進 npm test]
-        status: todo
+        status: done
 
       - id: P1-T04
         desc: GitHub Actions CI 四關（lint / typecheck / test / build）+ bundle size 預算
@@ -190,7 +190,7 @@ phases:
           - 病態樣本每個至少觸發 3 種不同煞氣（在 README 標明預期代碼）
           - 每檔 < 400 行，皆為可編譯/可執行的真實程式碼，非亂碼
         forbid: [從網路抄有授權疑慮的程式碼, 產生 minified 內容]
-        status: doing
+        status: done
 
       - id: P1-T06
         desc: 一條會失敗的 e2e smoke（貼上程式碼 → 看到吉凶等級），標記為預期失敗

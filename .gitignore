@@ -12,3 +12,6 @@ test-results/
 .DS_Store
 *.log
 .scratch/
+__pycache__/
+*.pyc
+
