@@ -127,7 +127,7 @@ phases:
           - tsc --noEmit 過，strict + noUncheckedIndexedAccess + exactOptionalPropertyTypes 全開
           - packages/engine 的 tsconfig lib 不含 "dom"
         forbid: [裝 UI 元件庫, 裝 Next.js, 加後端]
-        status: todo
+        status: doing
 
       - id: P1-T02
         desc: ESLint (flat config) + Prettier + import 邊界規則（禁止 engine import react/dom/fetch）
@@ -190,7 +190,7 @@ phases:
           - 病態樣本每個至少觸發 3 種不同煞氣（在 README 標明預期代碼）
           - 每檔 < 400 行，皆為可編譯/可執行的真實程式碼，非亂碼
         forbid: [從網路抄有授權疑慮的程式碼, 產生 minified 內容]
-        status: todo
+        status: doing
 
       - id: P1-T06
         desc: 一條會失敗的 e2e smoke（貼上程式碼 → 看到吉凶等級），標記為預期失敗
