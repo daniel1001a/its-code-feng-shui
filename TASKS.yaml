@@ -200,12 +200,12 @@ phases:
         model: haiku-4.5
         effort: low
         inputs: [playwright.config.ts]
-        outputs: [tests/e2e/smoke.spec.ts]
+        outputs: [e2e/smoke.spec.ts]
         dod:
           - 測試存在且描述完整使用者路徑
           - 目前跑起來是 fail（因功能未實作），不是 skip
         forbid: [用 test.skip 假裝過關]
-        status: doing
+        status: done
 
       - id: P1-T07
         desc: 信任檔案 — LICENSE (MIT) / SECURITY.md / CONTRIBUTING.md / CODE_OF_CONDUCT.md / .gitignore
@@ -221,7 +221,7 @@ phases:
           - SECURITY.md 說明回報管道與「本站不接收使用者程式碼」的事實
           - CONTRIBUTING.md 含 Conventional Commits 規範與 PR < 400 行的約定
         forbid: [自行編造 email 或安全承諾]
-        status: doing
+        status: done
 
       - id: P1-G
         desc: P1 Gate — inspector 驗收 + critic 挑戰
