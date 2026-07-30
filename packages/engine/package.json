@@ -1,0 +1,12 @@
+{
+  "name": "@code-feng-shui/engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pure TypeScript scoring engine. Zero DOM, zero React, zero network.",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit --project tsconfig.json"
+  }
+}

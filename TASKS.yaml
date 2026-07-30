@@ -127,7 +127,7 @@ phases:
           - tsc --noEmit 過，strict + noUncheckedIndexedAccess + exactOptionalPropertyTypes 全開
           - packages/engine 的 tsconfig lib 不含 "dom"
         forbid: [裝 UI 元件庫, 裝 Next.js, 加後端]
-        status: doing
+        status: done
 
       - id: P1-T02
         desc: ESLint (flat config) + Prettier + import 邊界規則（禁止 engine import react/dom/fetch）
