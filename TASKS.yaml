@@ -246,8 +246,11 @@ phases:
         dod:
           - Gate 五條逐條標示 pass/fail 與證據
           - critic 列出 ≥ 5 條可執行的疑慮，含「這看起來像不像 AI 樣板」的判斷
+          - critic 標記的阻斷項已修復並由 tech-lead 逐項獨立複驗（非僅採信 worker 回報）
+          - Gate③「CI 四關全過」的判定必須誠實揭露驗證方式（本地指令 vs 真實
+            GitHub Actions run），不得以本地綠燈直接勾 pass 了事
         forbid: [改程式碼]
-        status: doing
+        status: done
 
       - id: P1-T08
         desc: >
@@ -600,13 +603,20 @@ phases:
         effort: medium
         spec_by: tech-lead
         review_by: tech-lead
-        inputs: [docs/BRAND.md, src/worker/client.ts, src/copy/llm.ts]
+        inputs: [docs/BRAND.md, src/worker/client.ts, src/copy/llm.ts, e2e/smoke.spec.ts]
         outputs: [src/App.tsx, src/routes/Home.tsx]
         dod:
           - 空狀態有「看看範例」按鈕，一鍵載入病態 fixture
           - 模式切換不重新計算分數，只換文案（證明 R1/R4）
           - 375px 單欄堆疊正確
           - 起卦動畫完成後，焦點主動移至結果標題（tabindex="-1" + focus()）或以 aria-live="polite" 宣告等級與總分，兩者至少擇一實作且有測試斷言其存在
+          - e2e/smoke.spec.ts（P1-T06）視為既有契約：程式碼輸入區需可被
+            `[data-testid="code-input"]` 選中、送出按鈕需可被
+            `button:has-text("起卦")` 選中、結果需輸出
+            `[data-testid="verdict-grade"]` 且文字為七個吉凶等級之一。
+            若實作時判斷這些 test-id 不合理需要變更，必須同步修改
+            e2e/smoke.spec.ts，不得留著一條無人維護的紅燈測試。
+            完成後 `npx playwright test e2e/smoke.spec.ts` 須轉綠。
         forbid: [切換模式時重打 LLM, 載入用轉圈而非進度]
         status: todo
 
