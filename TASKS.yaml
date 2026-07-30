@@ -141,6 +141,8 @@ phases:
         dod:
           - npm run lint 綠燈
           - 在 packages/engine 內寫 `document.title` 會被 lint 擋下（附一個被註解掉的反例證明）
+          - P1-G critic 追加：globalThis.document、動態 import()、Node builtin
+            (fs/path/os/child_process) 三類繞路皆被擋下（已補三條 no-restricted-syntax 規則）
         forbid: [關閉 no-explicit-any, 用 eslint-disable 敷衍]
         status: done
 
@@ -189,6 +191,9 @@ phases:
           - 8 個檔案，ts/js/py/go/rs 各有涵蓋
           - 病態樣本每個至少觸發 3 種不同煞氣（在 README 標明預期代碼）
           - 每檔 < 400 行，皆為可編譯/可執行的真實程式碼，非亂碼
+          - P1-G critic 追加：TS SHA_GOD_FUNCTION（144 行精確起訖）、TS SHA_NAMING_FOG
+            （tmp/val/data 精確行號）、rust SHA_DEEP_NEST（11 層精確計數）三處行號/
+            深度誤差已逐行核對修正
         forbid: [從網路抄有授權疑慮的程式碼, 產生 minified 內容]
         status: done
 

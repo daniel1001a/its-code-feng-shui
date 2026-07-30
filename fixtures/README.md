@@ -39,9 +39,9 @@ All healthy samples should score well across all 10 AST indicators and avoid tri
    - Condition: `nestDepth >= 5` ✓
    - Example: Username validation nesting in `processFormSubmission` from line 25
 
-2. **SHA_GOD_FUNCTION** (巨門煞) - *Lines 21-134*
-   - `processFormSubmission` spans ~114 lines in single function
-   - Condition: `bodyLines >= 120` ✓ (actually borderline, triggers via the OR condition)
+2. **SHA_GOD_FUNCTION** (巨門煞) - *Lines 20-163*
+   - `processFormSubmission` spans 144 lines in single function
+   - Condition: `bodyLines >= 120` ✓ (clearly exceeds threshold)
    - Contains all validation logic in one place
 
 3. **SHA_LONG_PARAM** (蜈蚣煞) - *Line 21*
@@ -49,7 +49,7 @@ All healthy samples should score well across all 10 AST indicators and avoid tri
    - Condition: `paramCount >= 6` ✓
 
 4. **SHA_NAMING_FOG** (迷霧煞) - Multiple locations
-   - Generic names: `tmp` (line 24), `val` (line 24), `data` (line 25), `opts` (parameter)
+   - Generic names: `tmp` (line 29), `val` (line 30), `data` (line 31), `opts` (parameter)
    - Condition: `genericHits >= 3` ✓
 
 5. **SHA_NAKED_MAGIC** (浮數煞) - Lines 30, 35, 43, 54, 73, 95, etc.
@@ -117,10 +117,10 @@ All healthy samples should score well across all 10 AST indicators and avoid tri
 
 **Triggered Code Smells:**
 
-1. **SHA_DEEP_NEST** (穿心煞) - *Lines 30-120*
-   - Multiple nested `if let` and `if` expressions reaching 5-6 levels
+1. **SHA_DEEP_NEST** (穿心煞) - *Lines 58-86*
+   - Email validation section with 11 levels of nested `if let` and `if` expressions
    - Condition: `nestDepth >= 5` ✓
-   - Example: Email validation section lines 56-76
+   - Progressively nested: each line from 58 (if let Some(email)) through 68 (if email.contains("+")) adds one nesting level
 
 2. **SHA_MULTI_EXIT** (亂流煞) - *Lines 14-185*
    - `process_user_data` has 11 `return` statements (lines 28, 32, 43, 46, 51, 54, 69, 84, 96, 98, 178)

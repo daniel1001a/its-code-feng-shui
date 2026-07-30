@@ -122,6 +122,59 @@ export default tseslint.config(
                 "packages/engine 不得 import react-dom（ADR-002：零 DOM、零 React、零網路）。",
             },
           ],
+          patterns: [
+            {
+              group: [
+                "fs",
+                "node:fs",
+                "fs/*",
+                "node:fs/*",
+                "fs/promises",
+                "node:fs/promises",
+                "path",
+                "node:path",
+                "path/*",
+                "node:path/*",
+                "os",
+                "node:os",
+                "child_process",
+                "node:child_process",
+                "net",
+                "node:net",
+                "http",
+                "node:http",
+                "https",
+                "node:https",
+              ],
+              message:
+                "packages/engine 是零 DOM、零 React、零網路的純 TypeScript 評分引擎（ADR-002），不得 import Node.js-only 模組（fs/path/os/child_process/net/http/https）。",
+            },
+          ],
+        },
+      ],
+      // no-restricted-globals 只攔裸識別字，`globalThis.document` 這種屬性存取
+      // 完全不受它約束；no-restricted-imports 的 paths/patterns 也只掃靜態
+      // ImportDeclaration，不掃 import() 表達式。這裡用 no-restricted-syntax
+      // 搭配 AST selector 補上這兩個繞路（ADR-002）。
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "MemberExpression[property.name=/^(document|window|navigator|fetch|localStorage|sessionStorage|XMLHttpRequest|WebSocket|alert|confirm|prompt|location|history)$/]:matches([object.name='globalThis'], [object.type='TSAsExpression'][object.expression.name='globalThis'], [object.type='TSNonNullExpression'][object.expression.name='globalThis'], [object.type='TSNonNullExpression'][object.expression.type='TSAsExpression'][object.expression.expression.name='globalThis'])",
+          message:
+            "packages/engine 是零 DOM、零 React、零網路的純 TypeScript 評分引擎（ADR-002）。禁止透過 `globalThis.xxx`（含型別斷言包裹）繞路存取 DOM/BOM/網路全域。",
+        },
+        {
+          selector:
+            "MemberExpression[computed=true][property.value=/^(document|window|navigator|fetch|localStorage|sessionStorage|XMLHttpRequest|WebSocket|alert|confirm|prompt|location|history)$/]:matches([object.name='globalThis'], [object.type='TSAsExpression'][object.expression.name='globalThis'], [object.type='TSNonNullExpression'][object.expression.name='globalThis'])",
+          message:
+            "packages/engine 是零 DOM、零 React、零網路的純 TypeScript 評分引擎（ADR-002）。禁止透過 `globalThis[\"xxx\"]`（含型別斷言包裹）繞路存取 DOM/BOM/網路全域。",
+        },
+        {
+          selector:
+            "ImportExpression[source.value=/^(react|react-dom|fs|node:fs|path|node:path|os|node:os|child_process|node:child_process|net|node:net|http|node:http|https|node:https)(\\/.*)?$/]",
+          message:
+            "packages/engine 是零 DOM、零 React、零網路的純 TypeScript 評分引擎（ADR-002）。禁止動態 import() React 或 Node.js-only 模組。",
         },
       ],
     },
