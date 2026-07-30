@@ -35,7 +35,7 @@ This keeps reviews efficient and makes it easier to identify regressions.
 ## Development Setup
 
 ### Prerequisites
-- Node.js 18+
+- Node.js 20+ (matches `engines.node` in `package.json` and the version pinned in CI)
 - npm
 
 ### Quick Start
@@ -49,6 +49,9 @@ npm run dev
 
 # Run tests
 npm test
+
+# Run tests with coverage (what CI actually gates on)
+npm run test:coverage
 
 # Run end-to-end smoke test
 npm run test:e2e
@@ -69,7 +72,7 @@ All pull requests must pass four gates before merging:
 
 1. **Lint** (`npm run lint`) - ESLint style checks
 2. **Type Check** (`npm run typecheck`) - TypeScript strict mode validation
-3. **Unit Tests** (`npm test`) - Vitest test suite
+3. **Unit Tests** (`npm run test:coverage`) - Vitest test suite with the `packages/engine/src/**` coverage threshold (85% lines) enforced
 4. **Build** (`npm run build`) - Production build and bundle size validation
 
 All four gates must be green. If any gate fails, the PR cannot be merged.
@@ -89,7 +92,7 @@ For code in `packages/engine/`:
 
 1. Create a feature branch from `main`
 2. Make your changes in focused commits
-3. Run the full test suite: `npm run lint && npm run typecheck && npm test && npm run build`
+3. Run the full test suite: `npm run lint && npm run typecheck && npm run test:coverage && npm run build`
 4. Ensure your PR is under 400 lines
 5. Write a clear PR description explaining what and why
 

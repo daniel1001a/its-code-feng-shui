@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "workspaces": [
     "packages/*"
   ],
@@ -13,6 +16,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit --project tsconfig.json && npm run typecheck --workspace=@code-feng-shui/engine",
     "test": "vitest run --passWithNoTests",
+    "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test"
   },
   "dependencies": {

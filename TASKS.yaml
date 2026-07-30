@@ -159,6 +159,9 @@ phases:
           - npm test 綠燈（可為 0 測試但指令必須成功）
           - coverage 門檻設在 packages/engine ≥ 85% lines
           - playwright 用 PLAYWRIGHT_BROWSERS_PATH 既有 chromium，不下載
+          - P1-G critic 追加：coverage 85% 門檻已真正接進 CI（test:coverage
+            腳本 + ci.yml test job），並用自動到期豁免處理 P1 階段 0% 覆蓋率
+            的結構性問題（見 ADR-012），非死配置
         forbid: [裝額外 browser, 把 e2e 掛進 npm test]
         status: done
 
@@ -175,6 +178,9 @@ phases:
           - 四個 job 皆存在且獨立可跑
           - build job 檢查主 bundle gzip < 180KB（不含 grammar wasm），超過則 fail
           - dependabot 每週檢查 npm
+          - P1-G critic 追加：bundle size 檢查改為遞迴掃描整個 dist/（不再只看
+            dist/assets/*），Node 版本於 package.json engines / CI / CONTRIBUTING.md
+            三處對齊為 20+
         forbid: [用 continue-on-error 讓 job 假綠, 把 secret 寫進 workflow]
         status: done
 
