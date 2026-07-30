@@ -236,7 +236,7 @@ phases:
           - Gate 五條逐條標示 pass/fail 與證據
           - critic 列出 ≥ 5 條可執行的疑慮，含「這看起來像不像 AI 樣板」的判斷
         forbid: [改程式碼]
-        status: todo
+        status: doing
 
       - id: P1-T08
         desc: >
