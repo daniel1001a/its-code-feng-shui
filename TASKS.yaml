@@ -174,7 +174,7 @@ phases:
           - build job 檢查主 bundle gzip < 180KB（不含 grammar wasm），超過則 fail
           - dependabot 每週檢查 npm
         forbid: [用 continue-on-error 讓 job 假綠, 把 secret 寫進 workflow]
-        status: todo
+        status: done
 
       - id: P1-T05
         desc: fixtures — 4 語言各 2 個真實樣本（一個健康、一個病態），附一份 README 說明每個樣本刻意包含哪些煞氣
@@ -205,7 +205,7 @@ phases:
           - 測試存在且描述完整使用者路徑
           - 目前跑起來是 fail（因功能未實作），不是 skip
         forbid: [用 test.skip 假裝過關]
-        status: todo
+        status: doing
 
       - id: P1-T07
         desc: 信任檔案 — LICENSE (MIT) / SECURITY.md / CONTRIBUTING.md / CODE_OF_CONDUCT.md / .gitignore
@@ -221,7 +221,7 @@ phases:
           - SECURITY.md 說明回報管道與「本站不接收使用者程式碼」的事實
           - CONTRIBUTING.md 含 Conventional Commits 規範與 PR < 400 行的約定
         forbid: [自行編造 email 或安全承諾]
-        status: todo
+        status: doing
 
       - id: P1-G
         desc: P1 Gate — inspector 驗收 + critic 挑戰

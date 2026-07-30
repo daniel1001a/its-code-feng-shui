@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run lint
+
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run typecheck
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - run: npm ci
+      - run: npm test
+
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run build
+      - name: Check bundle size budget (gzip < 180KB)
+        run: |
+          set -e
+          LIMIT=184320
+          total=0
+          shopt -s nullglob
+          for f in dist/assets/*.js dist/assets/*.css; do
+            size=$(gzip -c "$f" | wc -c)
+            echo "$f -> gzip ${size} bytes"
+            total=$((total + size))
+          done
+          echo "Total gzip size: ${total} bytes (limit: ${LIMIT} bytes)"
+          if [ "$total" -gt "$LIMIT" ]; then
+            echo "::error::Bundle gzip size ${total} bytes exceeds budget of ${LIMIT} bytes (180KB)"
+            exit 1
+          fi
