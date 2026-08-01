@@ -1360,7 +1360,6 @@ interface LlmShaRef {
   readonly sev: Severity;
   readonly s: number;
   readonly e: number;
-  readonly id: string | null;
   readonly n: number | null;
 }
 
@@ -1388,7 +1387,10 @@ interface LlmPayload {
 
 ### E.1 `LlmPayload` 建構規則
 - **不得**含任何原始碼片段、檔名、路徑、註解文字、字面量文字。
-- `id` 僅為識別字名稱，長度上限 24 code point，超過截斷；若為匿名則為 `null`。
+- **不得**含任何自使用者程式碼取出的識別字（函數名／變數名／型別名等）。`LlmShaRef` 只送
+  煞氣代碼、嚴重度、行號區間與一個純數值 `n`（見 ADR-013）。此為可驗證規則：payload 序列化
+  後的字串，除固定的列舉常數（`ShaCode`／`Severity`／`GradeId`／`LangId`／`MetricId`／`ElementId`）
+  與整數外，不得出現任何來源於 `AnalysisInput.code` 的位元組。
 - `weakest` = applicable 指標中 `score` 最低的前 3 名，排序鍵 `(score asc, METRIC_ORDER index asc)`。
 - `strongest` = applicable 指標中 `score` 最高的前 2 名，排序鍵 `(score desc, METRIC_ORDER index asc)`。
 - `sha` 至多 6 筆，取 `findings` 排序後的前 6 筆。
@@ -1412,12 +1414,12 @@ interface LlmPayload {
   "weakest": ["cyclomatic_complexity", "max_nesting_depth", "naming_quality"],
   "strongest": ["fan_out", "error_handling_hygiene"],
   "sha": [
-    { "code": "SHA_DEEP_NEST", "sev": "heavy", "s": 42, "e": 118, "id": "handleRequest", "n": 7 },
-    { "code": "SHA_HIGH_COMPLEXITY", "sev": "heavy", "s": 42, "e": 118, "id": "handleRequest", "n": 28 },
-    { "code": "SHA_GOD_FUNCTION", "sev": "heavy", "s": 42, "e": 118, "id": "handleRequest", "n": 77 },
-    { "code": "SHA_ELEMENTAL_CLASH", "sev": "heavy", "s": 1, "e": 160, "id": "cyclomatic_complexity", "n": 73 },
-    { "code": "SHA_NAMING_FOG", "sev": "medium", "s": 55, "e": 55, "id": "tmp", "n": 6 },
-    { "code": "SHA_NAKED_MAGIC", "sev": "light", "s": 61, "e": 61, "id": null, "n": 9 }
+    { "code": "SHA_DEEP_NEST", "sev": "heavy", "s": 42, "e": 118, "n": 7 },
+    { "code": "SHA_HIGH_COMPLEXITY", "sev": "heavy", "s": 42, "e": 118, "n": 28 },
+    { "code": "SHA_GOD_FUNCTION", "sev": "heavy", "s": 42, "e": 118, "n": 77 },
+    { "code": "SHA_ELEMENTAL_CLASH", "sev": "heavy", "s": 1, "e": 160, "n": 73 },
+    { "code": "SHA_NAMING_FOG", "sev": "medium", "s": 55, "e": 55, "n": 6 },
+    { "code": "SHA_NAKED_MAGIC", "sev": "light", "s": 61, "e": 61, "n": 9 }
   ],
   "codeLines": 160,
   "funcs": 6,
@@ -1646,9 +1648,13 @@ architect 的評分模型已通過我的審核：五行權重五組皆精確加�
 守則覆蓋了 Map 走訪序、浮點加總序、`Math.log10` 漂移、雜湊碰撞與 grammar 版本漂移。
 以下是我審出的四點，前兩點需要處理才能進 P2。
 
-### 14.1 【需 PO 拍板】`LlmPayload.sha[].id` 會把使用者的識別字送出瀏覽器
+### 14.1 【已決 A，見 ADR-013】`LlmPayload.sha[].id` 會把使用者的識別字送出瀏覽器
 
-`E.2` 範例中 `"id": "handleRequest"`、`"id": "tmp"` 是**從使用者程式碼取出的字串**。
+> **PO 決定（2026-08-01）**：採 **A** — 移除 `LlmShaRef.id`。§9E interface、E.1 建構規則、
+> E.2 範例已同步；`LlmPayload` 型別上不再可能攜帶任何使用者識別字。理由與代價見 ADR-013。
+> 下方原始三選項分析保留作為決策脈絡。
+
+`E.2` 範例（決策前）中 `"id": "handleRequest"`、`"id": "tmp"` 是**從使用者程式碼取出的字串**。
 payload 確實不含原始碼片段，但函數名、變數名本身仍是程式碼的一部分。
 R2 寫的是「程式碼永不上傳伺服器」——這一條踩在字面的邊緣上。
 

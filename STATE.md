@@ -2,9 +2,11 @@
 
 > 每次 session 開始先讀這份 + `TASKS.yaml`，再決定要做什麼。
 
-**最後更新**：2026-07-30
-**目前 Phase**：**P1 骨架 — Gate 已過（Tech Lead 判定，見 `.scratch/p1-gate-final.md`），等 PO 批准進 P2**
-**分支**：`claude/code-feng-shui-kickoff-kokju3`（本地 13 個 commit，push 被 403 擋住，見下方【阻斷】）
+**最後更新**：2026-08-01
+**目前 Phase**：**P2 引擎（確定性層）— 已解除阻塞，開工中**。P1 骨架 Gate 已過；P1-T08 PO 已拍板（選項 A，見 ADR-013），P2 唯一硬阻塞解除。
+**分支**：`main`（已建立並設為 GitHub 預設分支；kickoff 分支歷史保留）
+
+> **2026-08-01 房務**：(1) 家目錄根部誤 clone 的 `YoyoMobileAppServer` 已徹底移除（`~/.git` + 1431 個 Java 檔），git 混亂根除。(2) 遠端原本沒有 `main`（預設分支被設成 kickoff 分支）——已從 P1 tip 建立 `main`、push、設為預設。(3) 舊阻斷【A push 403】已自動解除：13 個 commit 早已在 GitHub 上。(4) dependabot 開了 4 個 PR（playwright 1.62 / typescript 7 / vite 8 / plugin-react 6），TS7、Vite8 為大版號，建議 P2 期間先擱置，待有測試護網再逐一處理。
 
 ---
 
@@ -30,12 +32,15 @@ inspector（33/33）與 critic（30 條發現，13 項進 SPEC、9 項進 TASKS�
 
 ## 進行中
 
-無。P1 已收工，等 PO 批准進 P2。
+**P2 引擎（確定性層）開工**。P1-T08 已由 PO 拍板（A：移除 `LlmShaRef.id`，ADR-013），
+SPEC §9E/E.1/E.2/§14.1 已同步。P2-T01（型別層）現可開工——須逐字對應修訂後的 §9E，
+不得抄回舊版含 `id` 的文字。
 
-## 待辦（批准後）
+## 待辦
 
-P2（引擎，確定性層）第一個任務 `P2-T01` 目前被 `P1-T08` 擋住——`P1-T08` 要求 PO 對
-`LlmPayload.sha[].id` 是否送出識別字（SPEC §14.1）拍板。這是 P2 唯一的硬阻塞。
+P2 任務鏈：T01 型別 → T02 語言對照 → T03 AST 巡訪（L2，tech-lead 寫規格）→ T04 十指標
+→ T05 指標測試 → T06 五行 → T07 煞氣 → T08 吉凶等級+LlmPayload → T09 確定性 property test
+→ P2-G Gate（critic + inspector）。
 
 ---
 
@@ -43,8 +48,8 @@ P2（引擎，確定性層）第一個任務 `P2-T01` 目前被 `P1-T08` 擋住�
 
 | # | 問題 | 狀態 |
 |---|------|------|
-| **A** | **push 403** — git proxy 與 GitHub App API 兩條路徑皆拒絕寫入（已測試空 repo 與已有內容兩種狀態，結果相同） | **阻斷。** 已交付 git bundle（含 13 個 commit）供人工於本機推送；需 PO 開 GitHub App 權限才能讓本 session 自動推 |
-| **Q1** | `LlmPayload.sha[].id` 是否送出識別字 | **阻斷 P2。** `P1-T08` 已把門關上 |
+| ~~A~~ | ~~push 403~~ | **已解除（2026-08-01）**：13 個 commit 早已在 GitHub 上；`main` 已建立並設為預設分支，本 session gh 認證正常可推送 |
+| ~~Q1~~ | ~~`LlmPayload.sha[].id` 是否送出識別字~~ | **已決（2026-08-01）**：PO 選 A（移除 `id`），見 ADR-013，SPEC 已同步 |
 | Q2–Q8 | 色票擴充／網域／LLM 供應商／grammar 託管／README 雙截圖／大腦檔案公開範圍／冷啟動效能目標 | 詳見前次回報，皆不阻塞 P1→P2，可邊做邊定 |
 
 ### 技術債（不阻斷，記錄供之後處理）
@@ -93,4 +98,4 @@ P2（引擎，確定性層）第一個任務 `P2-T01` 目前被 `P1-T08` 擋住�
 `DECISIONS.md`：001 分層 ／ 002 引擎獨立 ／ 003 tree-sitter ／ 004 只做深色 ／
 005 色階擴充 ／ 006 分享卡端側渲染 ／ 007 文案快取鍵 ／ 008 純 TS SHA-256（已修訂）／
 009 findings 全量回傳 UI 取 3 ／ 010 Tech Lead 不親手寫實作 ／ 011 效能預算拆冷熱 ／
-012 coverage 門檻自動到期豁免
+012 coverage 門檻自動到期豁免 ／ 013 LlmPayload 不送使用者識別字（移除 LlmShaRef.id）

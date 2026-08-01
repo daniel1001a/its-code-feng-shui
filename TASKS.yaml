@@ -2,7 +2,7 @@ meta:
   project: Code Feng-Shui 代碼風水學
   owner: PO (human, sole reviewer)
   tech_lead: Claude (this conversation)
-  updated: 2026-07-29
+  updated: 2026-08-01
   note: >
     這是任務 DAG。每個 Phase 結束由 inspector 對 DoD 逐條打勾、critic 全量挑戰、
     回報 PO 等 approved 才進下一 Phase。status 只有 todo / doing / blocked / done / dropped。
@@ -268,7 +268,7 @@ phases:
           - SPEC §9E 的 LlmShaRef interface 已同步改寫為與該決定一致（保留欄位則需同時聲明「id 絕不可回指原始碼」的可驗證規則；移除欄位則型別與 SPEC 全文引用處一併刪除，無殘留）
           - 本任務 status 必須為 done，P2 phase 的任一 task 才可以開工；tech-lead 指派 P2 任務前需先核對本任務狀態
         forbid: [實作碼, 在 PO 拍板前預先假設答案並先行修改 SPEC]
-        status: todo
+        status: done  # PO 2026-08-01 拍板選項 A（移除 id），見 ADR-013；SPEC §9E/E.1/E.2/§14.1 已同步
 
   # ────────────────────────────────────────────────────────────
   - phase: P2
